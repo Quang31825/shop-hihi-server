@@ -1,0 +1,59 @@
+@baseUrl = http://localhost:4000
+
+### Kiểm tra server
+GET {{baseUrl}}/api/health
+
+### Lấy danh sách danh mục
+GET {{baseUrl}}/api/categories
+
+### Lấy tất cả sản phẩm
+GET {{baseUrl}}/api/products
+
+### Tìm theo tên không phân biệt dấu và danh mục
+GET {{baseUrl}}/api/products?keyword=ao&category=Thời%20trang
+
+### Lấy một sản phẩm
+GET {{baseUrl}}/api/products/2
+
+### Thêm sản phẩm
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{
+  "name": "Mũ lưỡi trai",
+  "price": 99000,
+  "category": "Phụ kiện",
+  "stock": 30
+}
+
+### Thêm dữ liệu không hợp lệ (mong đợi 400)
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": -5
+}
+
+### Sửa sản phẩm (cập nhật một phần theo mẫu lab)
+PUT {{baseUrl}}/api/products/1
+Content-Type: application/json
+
+{
+  "price": 135000,
+  "stock": 10
+}
+
+### Cập nhật tồn kho (PATCH)
+PATCH {{baseUrl}}/api/products/1/stock
+Content-Type: application/json
+
+{
+  "stock": 15
+}
+
+### Xóa sản phẩm (thử với sản phẩm không được đơn hàng tham chiếu)
+DELETE {{baseUrl}}/api/products/12
+
+### Thử đường dẫn không tồn tại (mong đợi 404)
+GET {{baseUrl}}/api/xyz
