@@ -1,59 +1,77 @@
-@baseUrl = http://localhost:4000
+@api = http://localhost:4000/api
 
-### Kiểm tra server
-GET {{baseUrl}}/api/health
+### Kiểm tra ID và tồn kho hiện tại trước khi dùng các request đặt hàng
+GET {{api}}/products?page=1&limit=50&sort=newest
 
-### Lấy danh sách danh mục
-GET {{baseUrl}}/api/categories
+### Kiểm tra API
+GET {{api}}/health
 
-### Lấy tất cả sản phẩm
-GET {{baseUrl}}/api/products
+### Lấy bốn danh mục
+GET {{api}}/categories
 
-### Tìm theo tên không phân biệt dấu và danh mục
-GET {{baseUrl}}/api/products?keyword=ao&category=Thời%20trang
+### Lấy trang đầu gồm bốn sản phẩm rẻ nhất
+GET {{api}}/products?page=1&limit=4&sort=price_asc
 
-### Lấy một sản phẩm
-GET {{baseUrl}}/api/products/2
+### Tìm kiếm không phân biệt dấu bằng hàm unaccent() của PostgreSQL
+GET {{api}}/products?keyword=ao
 
-### Thêm sản phẩm
-POST {{baseUrl}}/api/products
+### Query không hợp lệ: mong đợi 400 và lỗi của sort, page
+GET {{api}}/products?sort=abc&page=0
+
+### Sản phẩm không hợp lệ: mong đợi 400 và lỗi của name, price, categoryId
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "name": "Mũ lưỡi trai",
+  "name": "A",
+  "price": -1
+}
+
+### Danh mục không tồn tại: mong đợi 400
+POST {{api}}/products
+Content-Type: application/json
+
+{
+  "name": "Sản phẩm thử",
   "price": 99000,
-  "category": "Phụ kiện",
-  "stock": 30
+  "categoryId": 99
 }
 
-### Thêm dữ liệu không hợp lệ (mong đợi 400)
-POST {{baseUrl}}/api/products
+### Kiểm tra tồn kho áo thun trước khi đặt hàng
+GET {{api}}/products/1
+
+### Đặt hàng: mong đợi 201; tổng tiền theo giá hiện tại trong cơ sở dữ liệu
+POST {{api}}/orders
 Content-Type: application/json
 
 {
-  "name": "",
-  "price": -5
+  "customerName": "Nguyễn Văn C",
+  "phone": "0912345670",
+  "address": "123 Đường ABC, Quận 3",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 11, "quantity": 1 }
+  ]
 }
 
-### Sửa sản phẩm (cập nhật một phần theo mẫu lab)
-PUT {{baseUrl}}/api/products/1
+### Kiểm tra tồn kho sau khi đặt 2 áo: stock phải giảm 2
+GET {{api}}/products/1
+
+### Đặt quá tồn kho: mong đợi 409 và tồn kho không đổi
+POST {{api}}/orders
 Content-Type: application/json
 
 {
-  "price": 135000,
-  "stock": 10
+  "customerName": "Nguyễn Văn B",
+  "phone": "0912345679",
+  "address": "123 Đường ABC, Quận 2",
+  "items": [
+    { "productId": 10, "quantity": 50 }
+  ]
 }
 
-### Cập nhật tồn kho (PATCH)
-PATCH {{baseUrl}}/api/products/1/stock
-Content-Type: application/json
+### Xóa sản phẩm đã có trong đơn: mong đợi 409 sau khi đặt hàng thành công
+DELETE {{api}}/products/1
 
-{
-  "stock": 15
-}
-
-### Xóa sản phẩm (thử với sản phẩm không được đơn hàng tham chiếu)
-DELETE {{baseUrl}}/api/products/12
-
-### Thử đường dẫn không tồn tại (mong đợi 404)
-GET {{baseUrl}}/api/xyz
+### Đường dẫn không tồn tại: mong đợi 404
+GET {{api}}/not-found

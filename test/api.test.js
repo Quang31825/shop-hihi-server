@@ -34,8 +34,12 @@ test("unknown paths return the lab 404 message", async () => {
   assert.match(body.message, /GET \/api\/xyz/);
 });
 
-test("category endpoint is available at the lab route", async () => {
-  const keys = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
+test("database routes report missing Supabase configuration as 503", async () => {
+  const keys = [
+    "SUPABASE_URL",
+    "SUPABASE_SECRET_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY",
+  ];
   const previous = new Map(keys.map((key) => [key, process.env[key]]));
   keys.forEach((key) => delete process.env[key]);
 
@@ -56,38 +60,53 @@ test("category endpoint is available at the lab route", async () => {
   }
 });
 
-test("create rejects missing or invalid fields", async () => {
+test("invalid product body returns field-level validation errors", async () => {
   const response = await fetch(`${baseUrl}/api/products`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: "", price: -5 }),
+    body: JSON.stringify({ name: "A", price: -5 }),
   });
   const body = await response.json();
 
   assert.equal(response.status, 400);
-  assert.match(body.message, /name|price|category/);
+  assert.deepEqual(
+    body.errors.map((error) => error.field),
+    ["name", "price", "categoryId"],
+  );
 });
 
-test("update rejects negative prices", async () => {
-  const response = await fetch(`${baseUrl}/api/products/1`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ price: -1 }),
-  });
+test("invalid product query returns errors for sort and page", async () => {
+  const response = await fetch(`${baseUrl}/api/products?sort=abc&page=0`);
   const body = await response.json();
 
   assert.equal(response.status, 400);
-  assert.match(body.message, /price/);
+  assert.deepEqual(
+    body.errors.map((error) => error.field),
+    ["sort", "page"],
+  );
 });
 
-test("stock patch accepts only a non-negative integer", async () => {
-  const response = await fetch(`${baseUrl}/api/products/1/stock`, {
-    method: "PATCH",
+test("invalid order body returns field-level validation errors", async () => {
+  const response = await fetch(`${baseUrl}/api/orders`, {
+    method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ stock: -1 }),
+    body: JSON.stringify({
+      customerName: "",
+      phone: "123",
+      address: "",
+      items: [],
+    }),
   });
   const body = await response.json();
 
   assert.equal(response.status, 400);
-  assert.match(body.message, /stock/);
+  assert.ok(body.errors.length >= 4);
+});
+
+test("product IDs are validated before database access", async () => {
+  const response = await fetch(`${baseUrl}/api/products/not-an-id`);
+  const body = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(body.errors[0].field, "id");
 });

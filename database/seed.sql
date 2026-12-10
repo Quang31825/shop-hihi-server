@@ -1,8 +1,16 @@
--- Sample data for Shop Hihi. Safe to run again without duplicating products.
+-- Dữ liệu mẫu Shop Hihi; có thể chạy lại mà không tạo sản phẩm trùng lặp.
 
 INSERT INTO public.categories (name)
 VALUES ('Thời trang'), ('Điện tử'), ('Gia dụng'), ('Phụ kiện')
 ON CONFLICT (name) DO NOTHING;
+
+UPDATE public.products
+SET name = 'Áo khoác gió',
+    description = 'Áo khoác gió nhẹ, phù hợp mặc hằng ngày.'
+WHERE name = 'Áo khoác hoodie'
+  AND NOT EXISTS (
+    SELECT 1 FROM public.products WHERE name = 'Áo khoác gió'
+  );
 
 WITH samples (name, price, image_url, description, stock, category_name) AS (
   VALUES
@@ -18,8 +26,8 @@ WITH samples (name, price, image_url, description, stock, category_name) AS (
       'Balo chống sốc cho laptop đến 15,6 inch, nhiều ngăn.', 8, 'Phụ kiện'),
     ('Chuột không dây', 245000, '/products/chuot-photo.jpg',
       'Chuột không dây 2.4 GHz, pin AA dùng khoảng 12 tháng.', 15, 'Điện tử'),
-    ('Áo khoác hoodie', 399000, NULL,
-      'Áo hoodie nỉ mềm, phù hợp mặc hằng ngày.', 8, 'Thời trang'),
+    ('Áo khoác gió', 399000, NULL,
+      'Áo khoác gió nhẹ, phù hợp mặc hằng ngày.', 8, 'Thời trang'),
     ('Giày sneaker basic', 590000, NULL,
       'Giày sneaker đơn giản, đế êm và nhẹ.', 10, 'Thời trang'),
     ('Loa Bluetooth mini', 320000, NULL,

@@ -3,12 +3,11 @@ import { createClient } from "@supabase/supabase-js";
 let client;
 
 export function getSupabaseClient() {
-  if (client) {
-    return client;
-  }
+  if (client) return client;
 
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !key) {
     const error = new Error(
@@ -24,6 +23,5 @@ export function getSupabaseClient() {
       persistSession: false,
     },
   });
-
   return client;
 }
